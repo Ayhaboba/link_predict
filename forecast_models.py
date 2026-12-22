@@ -1,4 +1,4 @@
-"""Small, fixed model grids. Both input variants share the chosen parameters."""
+"""Small, fixed model grids. Input variants share the chosen parameters."""
 import numpy as np
 
 MODEL_GRIDS = {
@@ -62,8 +62,20 @@ def _fit_sequence(name, params, x_train, y_train, x_test):
     return np.concatenate(forecasts).astype(np.float64) * y_scale + y_mean
 
 
-def fit_predict(name, params, x_train, y_train, x_test):
+def sequence_with_regime(values, regime):
+    # Add only the current value. Broadcasting a constant across time would
+    # erase it when xLSTM-Mixer applies per-window instance normalization.
+    current = np.zeros((*values.shape[:2], 1), dtype=values.dtype)
+    current[:, -1, 0] = regime
+    # The causal mixer must see the regime before the LINK output channel.
+    return np.concatenate([current, values], axis=2)
+
+
+def fit_predict(name, params, x_train, y_train, x_test, *, regimes=None):
     if name in ("LSTM", "xLSTM-Mixer"):
+        if regimes is not None:
+            x_train = sequence_with_regime(x_train, regimes[0])
+            x_test = sequence_with_regime(x_test, regimes[1])
         return _fit_sequence(name, params, x_train, y_train, x_test)
     if name == "XGBoost":
         from xgboost import XGBRegressor
@@ -88,5 +100,10 @@ def fit_predict(name, params, x_train, y_train, x_test):
         model = make_pipeline(StandardScaler(), Ridge(**params))
     else:
         raise ValueError(f"Unknown model: {name}")
-    model.fit(x_train.reshape(len(x_train), -1), y_train)
-    return model.predict(x_test.reshape(len(x_test), -1))
+    x_train = x_train.reshape(len(x_train), -1)
+    x_test = x_test.reshape(len(x_test), -1)
+    if regimes is not None:
+        x_train = np.column_stack([x_train, regimes[0]])
+        x_test = np.column_stack([x_test, regimes[1]])
+    model.fit(x_train, y_train)
+    return model.predict(x_test)

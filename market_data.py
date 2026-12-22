@@ -10,6 +10,8 @@ ARCHIVE_COMMIT = "f1a36afb962731c387bb03982758ab0103063da5"
 ARCHIVE = f"https://raw.githubusercontent.com/coinmetrics/data/{ARCHIVE_COMMIT}/csv"
 LAST_CLOSE = "2026-12-21"
 WINDOW = 14
+REGIME_WINDOW = 20
+REGIME_THRESHOLD = 0.05
 CHANNELS = ["btc", "link"]  # The causal variate mixer needs BTC before the LINK output.
 
 
@@ -32,13 +34,15 @@ def download(url: str, destination: Path) -> None:
             sleep(2 ** attempt)
 
 
+def load_archive(cache: Path, symbol: str) -> pd.Series:
+    path = cache / f"coinmetrics-{symbol}.csv"
+    download(f"{ARCHIVE}/{symbol}.csv", path)
+    archive = pd.read_csv(path, usecols=["time", "PriceUSD"], parse_dates=["time"])
+    return archive.set_index("time")["PriceUSD"].dropna().sort_index()
+
+
 def load_prices(cache: Path) -> pd.DataFrame:
-    archives = {}
-    for symbol in CHANNELS:
-        path = cache / f"coinmetrics-{symbol}.csv"
-        download(f"{ARCHIVE}/{symbol}.csv", path)
-        archive = pd.read_csv(path, usecols=["time", "PriceUSD"], parse_dates=["time"])
-        archives[symbol] = archive.set_index("time")["PriceUSD"].dropna().sort_index()
+    archives = {symbol: load_archive(cache, symbol) for symbol in CHANNELS}
     old = pd.DataFrame(archives).dropna()
     tail = pd.read_csv(Path(__file__).parent / "data" / "coinmetrics-tail.csv")
     tail["time"] = pd.to_datetime(tail["time"], utc=True).dt.tz_localize(None)
@@ -71,3 +75,14 @@ def build_examples(prices: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
         "actual_bps": actual[valid],
     })
     return dates, windows[valid]
+
+
+def btc_regime(btc_closes: pd.Series) -> pd.Series:
+    """Classify each completed close using the preceding 20 realized daily returns."""
+    daily_changes = np.log(btc_closes.asfreq("D")).diff()
+    trailing = daily_changes.rolling(REGIME_WINDOW).sum()
+    regime = pd.Series(0, index=trailing.index, name="btc_regime", dtype="Int8")
+    # Tolerance keeps exact ±5% closes on the correct side after taking logarithms.
+    regime.loc[trailing.ge(np.log1p(REGIME_THRESHOLD) - 1e-12)] = 1
+    regime.loc[trailing.le(np.log1p(-REGIME_THRESHOLD) + 1e-12)] = -1
+    return regime.where(trailing.notna())

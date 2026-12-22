@@ -16,9 +16,16 @@ import numpy as np
 import pandas as pd
 
 from forecast_models import MODEL_GRIDS, SEED, fit_predict
-from market_data import ARCHIVE_COMMIT, WINDOW, build_examples, load_prices
+from market_data import (
+    ARCHIVE_COMMIT, REGIME_THRESHOLD, REGIME_WINDOW, WINDOW,
+    btc_regime, build_examples, load_archive, load_prices,
+)
 
-VARIANTS = {"LINK": slice(-1, None), "LINK + BTC": slice(None)}
+VARIANTS = {
+    "pred_link_bps": slice(-1, None),
+    "pred_link_btc_bps": slice(None),
+    "pred_link_btc_regime_bps": slice(None),
+}
 BOOTSTRAP_REPEATS = 3000
 BLOCK_DAYS = 7
 
@@ -50,7 +57,7 @@ def select_config(name, examples, x, y, folds):
     return min(trials, key=lambda trial: trial["validation_mae_bps"])["params"], trials
 
 
-def run_model(name, examples, x, y, validation, quarters):
+def run_model(name, examples, x, y, regimes, validation, quarters):
     params, trials = select_config(name, examples, x, y, validation)
     print(f"{name} selected {params}", flush=True)
     records = []
@@ -61,12 +68,13 @@ def run_model(name, examples, x, y, validation, quarters):
         rows["model"] = name
         rows["n_train"] = len(train)
         rows["last_train_target"] = examples["target_candle_date"].iloc[train[-1]]
-        for variant, channels in VARIANTS.items():
+        for column, channels in VARIANTS.items():
+            state = (regimes[train], regimes[indices]) if column == "pred_link_btc_regime_bps" else None
             forecasts = fit_predict(name, params, x[train, :, channels], y[train],
-                                    x[indices, :, channels])
+                                    x[indices, :, channels], regimes=state)
             if not np.isfinite(forecasts).all():
-                raise ValueError(f"{name}: nonfinite forecast for {quarter} and {variant}")
-            rows["pred_link_btc_bps" if variant == "LINK + BTC" else "pred_link_bps"] = forecasts
+                raise ValueError(f"{name}: nonfinite forecast for {quarter} and {column}")
+            rows[column] = forecasts
         records.append(rows)
         if quarter.quarter == 4 or quarter == next(reversed(quarters)):
             print(f"{name} completed {quarter}", flush=True)
@@ -92,20 +100,25 @@ def summarize(predictions):
     for (model, quarter), rows in predictions.groupby(["model", "quarter"], sort=False):
         rows = rows.sort_values("target_candle_date")
         actual = rows["actual_bps"].to_numpy()
-        predictions_link = rows["pred_link_bps"].to_numpy()
-        predictions_both = rows["pred_link_btc_bps"].to_numpy()
-        err_link = np.abs(predictions_link - actual)
-        err_both = np.abs(predictions_both - actual)
-        low, high = paired_interval(rows["target_candle_date"], err_link, err_both, SEED)
+        err_link = np.abs(rows["pred_link_bps"].to_numpy() - actual)
+        err_both = np.abs(rows["pred_link_btc_bps"].to_numpy() - actual)
+        err_regime = np.abs(rows["pred_link_btc_regime_bps"].to_numpy() - actual)
+        dates = rows["target_candle_date"]
+        low, high = paired_interval(dates, err_link, err_both, SEED)
+        regime_low, regime_high = paired_interval(dates, err_both, err_regime, SEED)
         period = pd.Period(quarter, freq="Q")
         output.append(dict(
             model=model, quarter=quarter, n=len(rows), n_train=rows["n_train"].iloc[0],
             partial_quarter=len(rows) < (period.end_time.normalize() - period.start_time).days + 1,
             mae_zero_bps=np.abs(actual).mean(),
             mae_link_bps=err_link.mean(), mae_link_btc_bps=err_both.mean(),
+            mae_link_btc_regime_bps=err_regime.mean(),
             rmse_link_bps=np.sqrt(np.mean(err_link**2)),
             rmse_link_btc_bps=np.sqrt(np.mean(err_both**2)),
+            rmse_link_btc_regime_bps=np.sqrt(np.mean(err_regime**2)),
             delta_mae_bps=(err_both - err_link).mean(), delta_p025_bps=low, delta_p975_bps=high,
+            regime_delta_mae_bps=(err_regime - err_both).mean(),
+            regime_delta_p025_bps=regime_low, regime_delta_p975_bps=regime_high,
         ))
     return pd.DataFrame(output)
 
@@ -119,6 +132,14 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     prices = load_prices(args.cache)
     examples, x = build_examples(prices)
+    btc_archive = load_archive(args.cache, "btc")
+    btc_warmup = btc_archive.loc[btc_archive.index < prices.index[0]].tail(REGIME_WINDOW)
+    btc_closes = pd.concat([btc_warmup, prices["btc"]])
+    state = btc_regime(btc_closes).reindex(examples["forecast_candle_date"])
+    valid = state.notna().to_numpy()
+    regimes = state.dropna().to_numpy(dtype=np.int8)
+    examples = examples.loc[valid].reset_index(drop=True).assign(btc_regime=regimes)
+    x = x[valid]
     y = examples["actual_bps"].to_numpy()
     anniversary = prices.index[0] + pd.DateOffset(years=2)
     boundary = anniversary.to_period("Q")
@@ -134,7 +155,7 @@ def main():
 
     completed, errors = {}, {}
     with ProcessPoolExecutor(max_workers=max(1, args.workers)) as executor:
-        futures = {executor.submit(run_model, name, examples, x, y, folds, quarters): name
+        futures = {executor.submit(run_model, name, examples, x, y, regimes, folds, quarters): name
                    for name in MODEL_GRIDS}
         for future in as_completed(futures):
             name = futures[future]
@@ -150,6 +171,9 @@ def main():
         prices_days=len(prices), price_snapshot_sha256=sha256(prices.to_csv().encode()).hexdigest(),
         forecast_start=str(dates.iloc[0].date()), forecast_end=str(dates.iloc[-1].date()),
         test_days=len(dates), test_quarters=len(quarters), history_days=WINDOW, seed=SEED,
+        btc_regime={"window_days": REGIME_WINDOW, "threshold": REGIME_THRESHOLD,
+                    "warmup_start": str(btc_warmup.index[0].date()) if len(btc_warmup) else None,
+                    "codes": {"bear": -1, "sideways": 0, "bull": 1}},
         validation=[{"first": str(examples["target_candle_date"].iloc[fold[0]].date()),
                      "last": str(examples["target_candle_date"].iloc[fold[-1]].date()),
                      "n": len(fold)} for fold in folds],

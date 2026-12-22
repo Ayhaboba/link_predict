@@ -12,9 +12,51 @@ from forecast_models import MODEL_GRIDS
 
 LINK = "#147d83"
 BTC = "#7554b6"
+REGIME = "#a85b13"
 ZERO = "#64748b"
 ACTUAL = "#111827"
-LABELS = {"mae_link_bps": "LINK", "mae_link_btc_bps": "LINK + BTC", "mae_zero_bps": "Нулевой прогноз"}
+REGIME_LABEL = "LINK + BTC + режим BTC"
+LABELS = {
+    "mae_link_bps": "LINK",
+    "mae_link_btc_bps": "LINK + BTC",
+    "mae_link_btc_regime_bps": REGIME_LABEL,
+    "mae_zero_bps": "Нулевой прогноз",
+}
+DAILY_TRACES = (
+    ("pred_link_bps", "LINK", LINK),
+    ("pred_link_btc_bps", "LINK + BTC", BTC),
+    ("pred_link_btc_regime_bps", REGIME_LABEL, REGIME),
+)
+
+# Plotly normally scales the vertical axis using all dates, including off-screen extremes.
+FIT_DAILY_Y = """
+const graph = document.getElementById('{plot_id}');
+function fitDailyY() {
+    const axis = graph._fullLayout.xaxis;
+    const [start, end] = axis.range.map(value => axis.d2c(value)).sort((a, b) => a - b);
+    let low = 0, high = 0;
+    for (const trace of graph._fullData) {
+        if (trace.visible !== true) continue;
+        for (let i = 0; i < trace.x.length; i++) {
+            const date = axis.d2c(trace.x[i]);
+            if (date >= start && date <= end && Number.isFinite(trace.y[i])) {
+                low = Math.min(low, trace.y[i]);
+                high = Math.max(high, trace.y[i]);
+            }
+        }
+    }
+    const padding = Math.max(10, (high - low) * 0.06);
+    Plotly.relayout(graph, {'yaxis.range': [low - padding, high + padding]});
+}
+graph.on('plotly_relayout', event => {
+    if (Object.keys(event).some(key => key.startsWith('xaxis.range') || key === 'xaxis.autorange')) {
+        fitDailyY();
+    }
+});
+graph.on('plotly_update', fitDailyY);
+graph.on('plotly_restyle', fitDailyY);
+fitDailyY();
+"""
 
 
 def _layout(fig, height, legend=True):
@@ -39,7 +81,7 @@ def _mae_trace(rows, field, name, color, legend=True, dash=None):
                                     "<br>Дней %{customdata[1]}<extra>%{fullData.name}</extra>")
 
 
-def _models_grid(metrics, delta=False):
+def _models_grid(metrics, delta=False, *, point_color=BTC):
     names = list(MODEL_GRIDS)
     titles = [name if name in set(metrics.model) else f"{name} · расчёт отсутствует" for name in names]
     fig = make_subplots(rows=3, cols=2, subplot_titles=titles,
@@ -55,26 +97,30 @@ def _models_grid(metrics, delta=False):
                 data = rows.loc[rows.partial_quarter.eq(marker)]
                 if data.empty:
                     continue
-                custom = [[quarter, count, lo, hi] for quarter, count, lo, hi in
-                          zip(data.quarter, data.n, data.delta_p025_bps, data.delta_p975_bps)]
+                custom = data[["quarter", "n", "delta_p025_bps", "delta_p975_bps",
+                               "base_mae", "augmented_mae"]].to_numpy(dtype=object)
                 fig.add_trace(go.Scatter(
                     x=data.quarter_date, y=data.delta_mae_bps, customdata=custom,
-                    mode="markers", marker=dict(color=BTC, size=6, symbol="circle-open" if marker else "circle"),
+                    mode="markers", marker=dict(color=point_color, size=6,
+                                                symbol="circle-open" if marker else "circle"),
                     hovertemplate="%{customdata[0]}<br>Δ %{y:+.2f} б.п.<br>95% [%{customdata[2]:+.2f}, "
-                                  "%{customdata[3]:+.2f}]<br>Дней %{customdata[1]}<extra></extra>",
+                                  "%{customdata[3]:+.2f}]<br>Базовый MAE %{customdata[4]:.2f} б.п."
+                                  "<br>MAE с признаком %{customdata[5]:.2f} б.п."
+                                  "<br>Дней %{customdata[1]}<extra></extra>",
                 ), row=row, col=col)
             x_ci, y_ci = [], []
             for item in rows.dropna(subset=["delta_p025_bps", "delta_p975_bps"]).itertuples():
                 x_ci += [item.quarter_date, item.quarter_date, None]
                 y_ci += [item.delta_p025_bps, item.delta_p975_bps, None]
             fig.add_trace(go.Scatter(x=x_ci, y=y_ci, mode="lines",
-                                     line=dict(color="#a99bc8", width=1.4),
+                                     line=dict(color=point_color, width=1.4), opacity=0.46,
                                      hoverinfo="skip"), row=row, col=col)
             fig.add_hline(y=0, line=dict(color="#526071", width=1, dash="dot"), row=row, col=col)
         else:
             for field, color, dash in (("mae_zero_bps", ZERO, "dot"),
                                        ("mae_link_bps", LINK, None),
-                                       ("mae_link_btc_bps", BTC, None)):
+                                       ("mae_link_btc_bps", BTC, None),
+                                       ("mae_link_btc_regime_bps", REGIME, None)):
                 fig.add_trace(_mae_trace(rows, field, LABELS[field], color,
                                          name == metrics.model.iloc[0], dash), row=row, col=col)
         if col == 1:
@@ -113,13 +159,12 @@ def _daily(predictions):
                               hovertemplate="%{y:+.2f} б.п.<extra>Факт LINK</extra>"))
     for name in available:
         rows = predictions.loc[predictions.model.eq(name)]
-        for field, label, color in (("pred_link_bps", "LINK", LINK),
-                                     ("pred_link_btc_bps", "LINK + BTC", BTC)):
+        for field, label, color in DAILY_TRACES:
             fig.add_trace(go.Scattergl(x=rows.target_candle_date, y=rows[field], name=label,
                                       visible=name == available[0], line=dict(color=color, width=1.3),
                                       hovertemplate="%{y:+.2f} б.п.<extra>" + label + "</extra>"))
     choices = [dict(label=name, method="update", args=[
-        {"visible": [True] + [other == name for other in available for _ in range(2)]}
+        {"visible": [True] + [other == name for other in available for _ in DAILY_TRACES]}
     ]) for name in available]
     _layout(fig, 530)
     fig.update_layout(updatemenus=[dict(buttons=choices, x=1, xanchor="right", y=1.15)],
@@ -134,13 +179,16 @@ def _daily(predictions):
     return fig
 
 
-def delta_image(metrics, metadata, destination):
+def delta_image(metrics, metadata, destination, *, regime=False):
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
 
+    point_color = REGIME if regime else BTC
+    title = "Как режим BTC меняет ошибку прогноза LINK" if regime else "Разница ошибки прогноза LINK с историей BTC"
+    formula = "MAE(с режимом BTC) − MAE(без режима BTC)" if regime else "MAE(LINK + BTC) − MAE(LINK)"
     fig, axes = plt.subplots(3, 2, sharex=True, sharey=True, figsize=(13.5, 8.3), dpi=135)
     fig.patch.set_facecolor("#f6f8fc")
     for ax, name in zip(axes.flat, MODEL_GRIDS):
@@ -148,10 +196,10 @@ def delta_image(metrics, metadata, destination):
         x = rows.quarter_date
         ax.set_title(name, loc="left", fontsize=12, color="#17233b", fontweight="semibold", pad=6)
         ax.axhline(0, color=ZERO, linestyle=(0, (3, 3)), linewidth=1)
-        ax.vlines(x, rows.delta_p025_bps, rows.delta_p975_bps, color="#a99bc8", linewidth=1.6)
+        ax.vlines(x, rows.delta_p025_bps, rows.delta_p975_bps, color=point_color, alpha=0.46, linewidth=1.6)
         full = ~rows.partial_quarter
-        ax.scatter(x[full], rows.delta_mae_bps[full], color=BTC, s=22, zorder=3)
-        ax.scatter(x[~full], rows.delta_mae_bps[~full], facecolors="white", edgecolors=BTC, s=27, zorder=3)
+        ax.scatter(x[full], rows.delta_mae_bps[full], color=point_color, s=22, zorder=3)
+        ax.scatter(x[~full], rows.delta_mae_bps[~full], facecolors="white", edgecolors=point_color, s=27, zorder=3)
         if rows.empty:
             ax.text(0.5, 0.6, "Расчёт отсутствует", ha="center", transform=ax.transAxes)
         ax.grid(axis="y", color="#e8edf4", linewidth=0.75)
@@ -165,12 +213,13 @@ def delta_image(metrics, metadata, destination):
     for ax in axes[-1, :]:
         ax.xaxis.set_major_locator(mdates.YearLocator())
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
-    fig.text(0.065, 0.95, "Разница ошибки прогноза LINK с историей BTC",
+    fig.text(0.065, 0.95, title,
              fontsize=21, color="#17233b", fontweight="semibold")
-    fig.text(0.065, 0.906, "ΔMAE = MAE(LINK + BTC) − MAE(LINK)   ·   точка за квартал и парный 95% интервал",
+    fig.text(0.065, 0.906, f"ΔMAE = {formula}   ·   точка за квартал и парный 95% интервал",
              fontsize=11, color="#526071")
+    footnote = "Ниже нуля — меньше ошибка с режимом" if regime else "Прогноз доходности на следующий день"
     fig.text(0.065, 0.045, f"{metadata['forecast_start']} — {metadata['forecast_end']} UTC   ·   "
-             "Пустая точка — неполный квартал   ·   Прогноз доходности на следующий день",
+             f"Пустая точка — неполный квартал   ·   {footnote}",
              fontsize=10, color="#526071")
     fig.subplots_adjust(left=0.07, right=0.978, bottom=0.105, top=0.843, hspace=0.40, wspace=0.12)
     fig.savefig(destination)
@@ -182,19 +231,38 @@ def render(predictions, metrics, metadata, destination: Path):
     # Plot each marker inside the quarter it summarizes.
     metrics["quarter_date"] = pd.PeriodIndex(metrics.quarter, freq="Q").start_time + pd.Timedelta(days=44)
     delta_image(metrics, metadata, destination / "link-btc-delta.png")
+    delta_columns = ["delta_mae_bps", "delta_p025_bps", "delta_p975_bps"]
+    regime_delta = metrics.drop(columns=delta_columns).rename(
+        columns={f"regime_{column}": column for column in delta_columns})
+    delta_image(regime_delta, metadata, destination / "link-btc-regime-delta.png", regime=True)
+    regime_delta = regime_delta.assign(base_mae=regime_delta.mae_link_btc_bps,
+                                       augmented_mae=regime_delta.mae_link_btc_regime_bps)
+    history_delta = metrics.assign(base_mae=metrics.mae_link_bps,
+                                   augmented_mae=metrics.mae_link_btc_bps)
     charts = [
-        ("Δ MAE по кварталам", "MAE(LINK + BTC) минус MAE(LINK). Точка ниже нуля означает меньшую "
+        ("Меняет ли режим BTC ошибку прогноза?",
+         "Сравниваем «LINK + BTC + режим BTC» и «LINK + BTC». Каждая точка — разница средней "
+         "абсолютной ошибки (MAE) за один квартал. Ниже нуля ошибка с режимом меньше, "
+         "выше нуля — больше. Вертикальный отрезок показывает парный 95% интервал. "
+         "Режим рассчитан по изменению цены BTC за 20 дней: рост от 5%, падение от 5% или между ними.",
+         _models_grid(regime_delta, delta=True, point_color=REGIME), None),
+        ("Что меняет сама история BTC?", "MAE(LINK + BTC) минус MAE(LINK). Точка ниже нуля означает меньшую "
          "ошибку при добавлении BTC. Вертикальный отрезок показывает парный 95% интервал "
-         "блочного бутстрэпа. Пустая точка обозначает неполный квартал.", _models_grid(metrics, delta=True)),
+         "блочного бутстрэпа. На обоих графиках пустая точка обозначает неполный квартал.",
+         _models_grid(history_delta, delta=True), None),
         ("XGBoost и CatBoost", "Четыре варианта на одних датах. Нулевой прогноз предполагает "
-         "нулевую доходность LINK на следующий день.", _head_to_head(metrics)),
-        ("MAE для шести моделей", "Средняя абсолютная ошибка по кварталам в базисных пунктах. "
-         "При наведении видны квартал и число тестовых дней.", _models_grid(metrics)),
-        ("Дневная доходность LINK", "Выберите модель и диапазон дат. На графике видны факт и два прогноза.", _daily(predictions)),
+         "нулевую доходность LINK на следующий день.", _head_to_head(metrics), None),
+        ("MAE для шести моделей", "Каждая точка показывает средний размер промаха за квартал. "
+         "Чем ниже точка, тем меньше ошибка. 100 б.п. — 1 процентный пункт лог-доходности.",
+         _models_grid(metrics), None),
+        ("Дневная доходность LINK", "Чёрная линия — фактическое изменение LINK за день. Цветные линии — "
+         "три прогноза выбранной модели. Расстояние между цветной и чёрной линиями на одной дате — "
+         "ошибка прогноза в этот день. При наведении видны значения.",
+         _daily(predictions), FIT_DAILY_Y),
     ]
     sections = []
-    for title, description, figure in charts:
-        component = figure.to_html(full_html=False, include_plotlyjs=False, config={
+    for title, description, figure, script in charts:
+        component = figure.to_html(full_html=False, include_plotlyjs=False, post_script=script, config={
             "responsive": True, "displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"],
         })
         sections.append(f"<section><h2>{escape(title)}</h2><p>{escape(description)}</p>{component}</section>")

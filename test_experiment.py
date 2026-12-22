@@ -5,7 +5,8 @@ import numpy as np
 import pandas as pd
 
 from experiment import paired_interval, train_before
-from market_data import WINDOW, build_examples
+from forecast_models import sequence_with_regime
+from market_data import REGIME_WINDOW, WINDOW, btc_regime, build_examples
 
 
 class ExperimentTests(unittest.TestCase):
@@ -46,6 +47,26 @@ class ExperimentTests(unittest.TestCase):
         dates = self.prices.index
         errors = np.arange(len(dates))
         np.testing.assert_array_equal(paired_interval(dates, errors, errors + 3, 10), [3, 3])
+
+    def test_btc_regime_respects_thresholds_and_completed_candle(self):
+        days = pd.date_range("2020-01-01", periods=REGIME_WINDOW + 2)
+        for close, expected in ((95, -1), (96, 0), (104, 0), (105, 1)):
+            with self.subTest(close=close):
+                prices = pd.Series([100] * REGIME_WINDOW + [close, 250], index=days)
+                state = btc_regime(prices)
+                self.assertTrue(state.iloc[:REGIME_WINDOW].isna().all())
+                self.assertEqual(state.iloc[REGIME_WINDOW], expected)
+                prices.iloc[-1] = 50
+                self.assertEqual(btc_regime(prices).iloc[REGIME_WINDOW], expected)
+                self.assertTrue(pd.isna(btc_regime(prices.drop(days[2])).iloc[REGIME_WINDOW]))
+
+    def test_sequence_keeps_existing_channels_and_attaches_only_today(self):
+        x = np.arange(2 * WINDOW * 2).reshape(2, WINDOW, 2)
+        state = np.array([-1, 1])
+        values = sequence_with_regime(x, state)
+        np.testing.assert_array_equal(values[:, :, 1:], x)
+        np.testing.assert_array_equal(values[:, :-1, 0], np.zeros((2, WINDOW - 1)))
+        np.testing.assert_array_equal(values[:, -1, 0], state)
 
 
 if __name__ == "__main__":

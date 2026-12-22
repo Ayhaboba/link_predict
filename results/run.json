@@ -11,6 +11,16 @@
   "test_quarters": 29,
   "history_days": 14,
   "seed": 419,
+  "btc_regime": {
+    "window_days": 20,
+    "threshold": 0.05,
+    "warmup_start": "2017-09-09",
+    "codes": {
+      "bear": -1,
+      "sideways": 0,
+      "bull": 1
+    }
+  },
   "validation": [
     {
       "first": "2019-01-04",
