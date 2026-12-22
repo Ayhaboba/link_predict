@@ -35,7 +35,7 @@ xLSTM-Mixer использует авторские NLinear, нормализа�
 | --- | --- |
 | [link-btc-regime-delta.png](results/link-btc-regime-delta.png) | Разность MAE с режимом BTC и без него |
 | [link-btc-delta.png](results/link-btc-delta.png) | Разность MAE с историей BTC и без неё |
-| [link-btc-forecast.html](results/link-btc-forecast.html) | Пять интерактивных графиков. Скачайте файл и откройте его в браузере |
+| [link-btc-forecast.html](results/link-btc-forecast.html) | Сравнение ошибок за выбранный квартал, прогноз и факт на выбранный день, пять подробных графиков. Скачайте файл и откройте его в браузере |
 | [predictions.csv](results/predictions.csv) | Три прогноза каждой модели, факт LINK, код режима BTC и граница обучения |
 | [quarterly_metrics.csv](results/quarterly_metrics.csv) | MAE, RMSE, ΔMAE, интервалы и размеры выборок |
 | [test_dates.csv](results/test_dates.csv) | Общие тестовые даты |

@@ -9,6 +9,7 @@ from plotly.offline import get_plotlyjs
 from plotly.subplots import make_subplots
 
 from forecast_models import MODEL_GRIDS
+from report_overview import OVERVIEW_STYLE, overview_html
 
 LINK = "#147d83"
 BTC = "#7554b6"
@@ -256,8 +257,9 @@ def render(predictions, metrics, metadata, destination: Path):
          "Чем ниже точка, тем меньше ошибка. 100 б.п. — 1 процентный пункт лог-доходности.",
          _models_grid(metrics), None),
         ("Дневная доходность LINK", "Чёрная линия — фактическое изменение LINK за день. Цветные линии — "
-         "три прогноза выбранной модели. Расстояние между цветной и чёрной линиями на одной дате — "
-         "ошибка прогноза в этот день. При наведении видны значения.",
+         "три прогноза выбранной модели. Например, если чёрная линия в точке −400 б.п., а цветная "
+         "в точке +100 б.п., то промах за этот день — 500 б.п., или 5 процентных пунктов. "
+         "Точные числа за выбранную дату можно посмотреть в таблице в начале отчёта.",
          _daily(predictions), FIT_DAILY_Y),
     ]
     sections = []
@@ -279,10 +281,15 @@ section{padding:18px 20px 8px;border:1px solid #e0e7f2;border-radius:12px;backgr
         '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Прогноз LINK с историей BTC</title>'
-        f'<style>{style}</style><script>{get_plotlyjs()}</script></head><body><main>'
-        '<header><h1>Прогноз LINK с историей BTC</h1>'
+        f'<style>{style}{OVERVIEW_STYLE}</style><script>{get_plotlyjs()}</script></head><body><main>'
+        '<header><h1>Что история BTC меняет в прогнозе LINK</h1>'
         f'<p>{metadata["forecast_start"]} — {metadata["forecast_end"]} UTC · '
-        f'{metadata["test_days"]:,} тестовых дней · дневная лог-доходность LINK · Coin Metrics PriceUSD</p>'
-        f'{status}</header>{"".join(sections)}</main></body></html>'
+        f'{metadata["test_days"]:,} дней с прогнозами · Coin Metrics PriceUSD</p>'
+        f'{status}</header>{overview_html(predictions, metrics)}'
+        '<details class="charts-details"><summary>Подробные графики по дням и кварталам</summary>'
+        f'{"".join(sections)}</details>'
+        "<script>document.querySelector('.charts-details').addEventListener('toggle', event => {"
+        "if (event.currentTarget.open) window.dispatchEvent(new Event('resize'));"
+        "});</script></main></body></html>"
     )
     (destination / "link-btc-forecast.html").write_text(html, encoding="utf-8")
