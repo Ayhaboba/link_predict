@@ -1,0 +1,173 @@
+{
+  "archive_commit": "f1a36afb962731c387bb03982758ab0103063da5",
+  "source": "Coin Metrics PriceUSD (daily UTC close)",
+  "prices_start": "2017-09-29",
+  "prices_end": "2026-12-21",
+  "prices_days": 3371,
+  "price_snapshot_sha256": "d68fe01957a5582faff1834fb96e27f33fefaaca5455d5db18ef2b4558147abf",
+  "forecast_start": "2019-10-01",
+  "forecast_end": "2026-12-21",
+  "test_days": 2639,
+  "test_quarters": 29,
+  "history_days": 14,
+  "seed": 419,
+  "validation": [
+    {
+      "first": "2019-01-04",
+      "last": "2019-04-03",
+      "n": 90
+    },
+    {
+      "first": "2019-04-04",
+      "last": "2019-07-02",
+      "n": 90
+    },
+    {
+      "first": "2019-07-03",
+      "last": "2019-09-30",
+      "n": 90
+    }
+  ],
+  "bootstrap": {
+    "block_days": 7,
+    "repeats": 3000
+  },
+  "models": {
+    "XGBoost": {
+      "selected": {
+        "max_depth": 2,
+        "n_estimators": 80
+      },
+      "trials": [
+        {
+          "params": {
+            "max_depth": 2,
+            "n_estimators": 80
+          },
+          "validation_mae_bps": 510.02059831993097
+        },
+        {
+          "params": {
+            "max_depth": 4,
+            "n_estimators": 160
+          },
+          "validation_mae_bps": 513.6583961364255
+        }
+      ]
+    },
+    "CatBoost": {
+      "selected": {
+        "depth": 3,
+        "iterations": 100
+      },
+      "trials": [
+        {
+          "params": {
+            "depth": 3,
+            "iterations": 100
+          },
+          "validation_mae_bps": 503.98862022002606
+        },
+        {
+          "params": {
+            "depth": 5,
+            "iterations": 200
+          },
+          "validation_mae_bps": 520.2268926061723
+        }
+      ]
+    },
+    "Ridge": {
+      "selected": {
+        "alpha": 100.0
+      },
+      "trials": [
+        {
+          "params": {
+            "alpha": 10.0
+          },
+          "validation_mae_bps": 504.81301596511213
+        },
+        {
+          "params": {
+            "alpha": 100.0
+          },
+          "validation_mae_bps": 503.4071563989807
+        }
+      ]
+    },
+    "Random Forest": {
+      "selected": {
+        "min_samples_leaf": 40
+      },
+      "trials": [
+        {
+          "params": {
+            "min_samples_leaf": 15
+          },
+          "validation_mae_bps": 510.042677741793
+        },
+        {
+          "params": {
+            "min_samples_leaf": 40
+          },
+          "validation_mae_bps": 502.7668455787381
+        }
+      ]
+    },
+    "LSTM": {
+      "selected": {
+        "width": 16,
+        "epochs": 10
+      },
+      "trials": [
+        {
+          "params": {
+            "width": 16,
+            "epochs": 10
+          },
+          "validation_mae_bps": 499.6611160999585
+        },
+        {
+          "params": {
+            "width": 32,
+            "epochs": 20
+          },
+          "validation_mae_bps": 501.1832493103849
+        }
+      ]
+    },
+    "xLSTM-Mixer": {
+      "selected": {
+        "width": 16,
+        "epochs": 10
+      },
+      "trials": [
+        {
+          "params": {
+            "width": 16,
+            "epochs": 10
+          },
+          "validation_mae_bps": 531.6013790230073
+        },
+        {
+          "params": {
+            "width": 32,
+            "epochs": 20
+          },
+          "validation_mae_bps": 540.7827722013169
+        }
+      ]
+    }
+  },
+  "failures": {},
+  "versions": {
+    "torch": "2.8.0+cpu",
+    "xgboost-cpu": "3.1.3",
+    "catboost": "1.2.8",
+    "xlstm": "1.0.3",
+    "scikit-learn": "1.8.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3"
+  }
+}
