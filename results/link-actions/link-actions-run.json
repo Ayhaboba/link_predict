@@ -1,0 +1,11 @@
+{
+  "source": "Coinbase Exchange LINK-USD daily OHLCV",
+  "price_start": "2019-06-27",
+  "price_end": "2026-12-21",
+  "first_test_entry": "2021-07-01",
+  "last_test_entry": "2026-12-02",
+  "test_decisions": 1981,
+  "horizon_days": 20,
+  "cost_bps_per_side": 20.0,
+  "ambiguous_candidates": 3
+}
