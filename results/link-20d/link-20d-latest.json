@@ -1,0 +1,378 @@
+{
+  "forecast_date_utc": "2026-12-21",
+  "target_date_utc": "2027-01-10",
+  "reference_price_usd": 7.68139911992139,
+  "test_origins": 2620,
+  "first_test_origin": "2019-09-30",
+  "last_test_origin": "2026-12-01",
+  "last_test_outcome": "2026-12-21",
+  "feature_values": {
+    "return_lag_0": -2.1319213306341123,
+    "return_lag_1": -0.6749419205789309,
+    "return_lag_2": 1.0525921737776445,
+    "return_lag_3": 4.735644929830118,
+    "return_lag_4": 7.718948756930666,
+    "return_lag_5": -0.11873336857274319,
+    "return_lag_6": 0.9359759390473954,
+    "return_lag_7": -4.6854898902481406,
+    "return_lag_8": 1.2400805593456354,
+    "return_lag_9": -1.3386926935772037,
+    "return_lag_10": 0.6365911588431139,
+    "return_lag_11": -5.0299673207548246,
+    "return_lag_12": 3.7360147885904915,
+    "return_lag_13": -2.179985418602204,
+    "regime_20d": -1.0,
+    "roc_5d": 10.824036999903154,
+    "roc_20d": -13.819704763916164,
+    "roc_60d": -35.591544111768634,
+    "volatility_20d": 4.2159085462191115,
+    "volatility_ratio_5_20": 0.8566562360327399,
+    "drawdown_60d": -34.891119696333874
+  },
+  "full_explanations": {
+    "XGBoost": {
+      "p_up": 0.5448082685470581,
+      "base_p": 0.5393884778022766,
+      "features": [
+        {
+          "name": "return_lag_0",
+          "value": -2.1319213306341123,
+          "log_odds": 0.0,
+          "allocated_pp": 0.0
+        },
+        {
+          "name": "return_lag_1",
+          "value": -0.6749419205789309,
+          "log_odds": 0.0,
+          "allocated_pp": 0.0
+        },
+        {
+          "name": "return_lag_2",
+          "value": 1.0525921737776445,
+          "log_odds": -0.00013062963262200356,
+          "allocated_pp": -0.003242528298869729
+        },
+        {
+          "name": "return_lag_3",
+          "value": 4.735644929830118,
+          "log_odds": 2.4905561076593585e-05,
+          "allocated_pp": 0.0006182133802212775
+        },
+        {
+          "name": "return_lag_4",
+          "value": 7.718948756930666,
+          "log_odds": -0.00011066310980822891,
+          "allocated_pp": -0.0027469133492559195
+        },
+        {
+          "name": "return_lag_5",
+          "value": -0.11873336857274319,
+          "log_odds": 0.00021427316823974252,
+          "allocated_pp": 0.005318753886967897
+        },
+        {
+          "name": "return_lag_6",
+          "value": 0.9359759390473954,
+          "log_odds": 0.0,
+          "allocated_pp": 0.0
+        },
+        {
+          "name": "return_lag_7",
+          "value": -4.6854898902481406,
+          "log_odds": 0.0,
+          "allocated_pp": 0.0
+        },
+        {
+          "name": "return_lag_8",
+          "value": 1.2400805593456354,
+          "log_odds": 0.0002204368938691914,
+          "allocated_pp": 0.005471751559525728
+        },
+        {
+          "name": "return_lag_9",
+          "value": -1.3386926935772037,
+          "log_odds": 2.2755461031920277e-05,
+          "allocated_pp": 0.000564842950552702
+        },
+        {
+          "name": "return_lag_10",
+          "value": 0.6365911588431139,
+          "log_odds": 4.5513421355281025e-05,
+          "allocated_pp": 0.0011297479504719377
+        },
+        {
+          "name": "return_lag_11",
+          "value": -5.0299673207548246,
+          "log_odds": 4.6625471441075206e-05,
+          "allocated_pp": 0.0011573516530916095
+        },
+        {
+          "name": "return_lag_12",
+          "value": 3.7360147885904915,
+          "log_odds": 0.0,
+          "allocated_pp": 0.0
+        },
+        {
+          "name": "return_lag_13",
+          "value": -2.179985418602204,
+          "log_odds": -0.0005622197058983147,
+          "allocated_pp": -0.013955587521195412
+        },
+        {
+          "name": "regime_20d",
+          "value": -1.0,
+          "log_odds": 0.0,
+          "allocated_pp": 0.0
+        },
+        {
+          "name": "roc_5d",
+          "value": 10.824036999903154,
+          "log_odds": -0.003310753498226404,
+          "allocated_pp": -0.08218052983283997
+        },
+        {
+          "name": "roc_20d",
+          "value": -13.819704763916164,
+          "log_odds": -0.10747971385717392,
+          "allocated_pp": -2.667894124984741
+        },
+        {
+          "name": "roc_60d",
+          "value": -35.591544111768634,
+          "log_odds": 0.21323302388191223,
+          "allocated_pp": 5.292934894561768
+        },
+        {
+          "name": "volatility_20d",
+          "value": 4.2159085462191115,
+          "log_odds": -0.01753167249262333,
+          "allocated_pp": -0.4351764917373657
+        },
+        {
+          "name": "volatility_ratio_5_20",
+          "value": 0.8566562360327399,
+          "log_odds": -0.003381459740921855,
+          "allocated_pp": -0.08393561840057373
+        },
+        {
+          "name": "drawdown_60d",
+          "value": -34.891119696333874,
+          "log_odds": -0.05946606397628784,
+          "allocated_pp": -1.4760847091674805
+        }
+      ]
+    },
+    "CatBoost": {
+      "p_up": 0.543352306817837,
+      "base_p": 0.5388894812582024,
+      "features": [
+        {
+          "name": "return_lag_0",
+          "value": -2.1319213306341123,
+          "log_odds": 0.015232359445711075,
+          "allocated_pp": 0.3782307068984338
+        },
+        {
+          "name": "return_lag_1",
+          "value": -0.6749419205789309,
+          "log_odds": -0.0017051760181211154,
+          "allocated_pp": -0.0423407767535188
+        },
+        {
+          "name": "return_lag_2",
+          "value": 1.0525921737776445,
+          "log_odds": -0.005849083377341362,
+          "allocated_pp": -0.14523704934908246
+        },
+        {
+          "name": "return_lag_3",
+          "value": 4.735644929830118,
+          "log_odds": -0.006132553454754569,
+          "allocated_pp": -0.15227582020704958
+        },
+        {
+          "name": "return_lag_4",
+          "value": 7.718948756930666,
+          "log_odds": -0.0032214406836216587,
+          "allocated_pp": -0.0799907454482154
+        },
+        {
+          "name": "return_lag_5",
+          "value": -0.11873336857274319,
+          "log_odds": -0.004080829824088912,
+          "allocated_pp": -0.10133001092827792
+        },
+        {
+          "name": "return_lag_6",
+          "value": 0.9359759390473954,
+          "log_odds": 0.003546800120652422,
+          "allocated_pp": 0.08806965996587877
+        },
+        {
+          "name": "return_lag_7",
+          "value": -4.6854898902481406,
+          "log_odds": -0.005707083511739851,
+          "allocated_pp": -0.1417110880731972
+        },
+        {
+          "name": "return_lag_8",
+          "value": 1.2400805593456354,
+          "log_odds": 0.0010635159151501472,
+          "allocated_pp": 0.02640788367807565
+        },
+        {
+          "name": "return_lag_9",
+          "value": -1.3386926935772037,
+          "log_odds": 0.007979819685229216,
+          "allocated_pp": 0.19814480161286585
+        },
+        {
+          "name": "return_lag_10",
+          "value": 0.6365911588431139,
+          "log_odds": 0.0009820450750313262,
+          "allocated_pp": 0.024384902697382773
+        },
+        {
+          "name": "return_lag_11",
+          "value": -5.0299673207548246,
+          "log_odds": -0.000291442747706087,
+          "allocated_pp": -0.007236738134900894
+        },
+        {
+          "name": "return_lag_12",
+          "value": 3.7360147885904915,
+          "log_odds": 0.009399754736206883,
+          "allocated_pp": 0.23340283501178
+        },
+        {
+          "name": "return_lag_13",
+          "value": -2.179985418602204,
+          "log_odds": -0.0007174791431477092,
+          "allocated_pp": -0.017815535699825556
+        },
+        {
+          "name": "regime_20d",
+          "value": -1.0,
+          "log_odds": -0.07105502970350096,
+          "allocated_pp": -1.76434873462834
+        },
+        {
+          "name": "roc_5d",
+          "value": 10.824036999903154,
+          "log_odds": -0.023134992373524486,
+          "allocated_pp": -0.5744589044602576
+        },
+        {
+          "name": "roc_20d",
+          "value": -13.819704763916164,
+          "log_odds": -0.06338737627069396,
+          "allocated_pp": -1.5739552510397306
+        },
+        {
+          "name": "roc_60d",
+          "value": -35.591544111768634,
+          "log_odds": 0.17144135134519017,
+          "allocated_pp": 4.257015056795554
+        },
+        {
+          "name": "volatility_20d",
+          "value": 4.2159085462191115,
+          "log_odds": -0.016949041865462346,
+          "allocated_pp": -0.4208571960813331
+        },
+        {
+          "name": "volatility_ratio_5_20",
+          "value": 0.8566562360327399,
+          "log_odds": 0.002595228383308218,
+          "allocated_pp": 0.06444143269333966
+        },
+        {
+          "name": "drawdown_60d",
+          "value": -34.891119696333874,
+          "log_odds": 0.00796364319382483,
+          "allocated_pp": 0.1977431274138802
+        }
+      ]
+    }
+  },
+  "latest_predictions": [
+    {
+      "model": "XGBoost",
+      "variant": "base",
+      "p_up": 0.5359166264533997,
+      "estimate_pct": 4.588538646697998
+    },
+    {
+      "model": "XGBoost",
+      "variant": "regime",
+      "p_up": 0.5337087512016296,
+      "estimate_pct": 4.588538646697998
+    },
+    {
+      "model": "XGBoost",
+      "variant": "momentum",
+      "p_up": 0.5577784180641174,
+      "estimate_pct": 6.783166408538818
+    },
+    {
+      "model": "XGBoost",
+      "variant": "risk",
+      "p_up": 0.5453771948814392,
+      "estimate_pct": 4.3735671043396
+    },
+    {
+      "model": "XGBoost",
+      "variant": "all",
+      "p_up": 0.5448082685470581,
+      "estimate_pct": 5.276316165924072
+    },
+    {
+      "model": "CatBoost",
+      "variant": "base",
+      "p_up": 0.5379928777688247,
+      "estimate_pct": 4.5027042328170666
+    },
+    {
+      "model": "CatBoost",
+      "variant": "regime",
+      "p_up": 0.5273781510650151,
+      "estimate_pct": 4.368216316112762
+    },
+    {
+      "model": "CatBoost",
+      "variant": "momentum",
+      "p_up": 0.5640559414206725,
+      "estimate_pct": 6.540531894150862
+    },
+    {
+      "model": "CatBoost",
+      "variant": "risk",
+      "p_up": 0.5525729316090359,
+      "estimate_pct": 4.384996230121601
+    },
+    {
+      "model": "CatBoost",
+      "variant": "all",
+      "p_up": 0.543352306817837,
+      "estimate_pct": 5.483341389160334
+    },
+    {
+      "model": "Baseline",
+      "variant": "frequency",
+      "p_up": 0.5296082599453386,
+      "estimate_pct": 6.075043792995683
+    },
+    {
+      "model": "Baseline",
+      "variant": "regime_frequency",
+      "p_up": 0.48663101604278075,
+      "estimate_pct": 3.869501833447271
+    },
+    {
+      "model": "Baseline",
+      "variant": "zero",
+      "p_up": 0.5,
+      "estimate_pct": 0.0
+    }
+  ]
+}
