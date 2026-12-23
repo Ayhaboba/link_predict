@@ -1,0 +1,15 @@
+{
+  "archives_sha256": {
+    "Bybit-OOF-falsification.zip": "93b604c632b9bf0e9d2fdb82bfa722654f2b8d2143480b736cfd4d99bd560a07",
+    "CatBoost-XGB-DOGE-BNB.zip": "491c39cbec28a1f03f93915ebd011c16551747ff1bfe9b810b3438f01eb3d478",
+    "Cat-XGB-policy-replay.zip": "0b4c426c05098cdbe0d3dcbd4298ed423c152b87c50ffb60d1ef3f0f2a2431a7"
+  },
+  "dates": 1445,
+  "rows": 2890,
+  "doge_crosscheck": 882,
+  "replicated_metrics": 24,
+  "max_metric_error": 2.4147350785597155e-15,
+  "fills_checked": 30853,
+  "max_fills_error": 9.242606680004428e-15,
+  "n_filled_asset_days": 603
+}

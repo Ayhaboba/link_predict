@@ -1,5 +1,7 @@
 # Прогноз LINK с историей BTC
 
+[Архив исследований, кода и моделей](research/dot/publications/README.md) · [График реакции LINK на новости](research/link-news/README.md)
+
 Эксперимент сравнивает три набора признаков для XGBoost, CatBoost, Ridge, Random Forest, LSTM и xLSTM-Mixer. Варианты используют историю LINK, историю LINK вместе с историей BTC или обе истории с добавлением текущего 20-дневного режима BTC. Все предсказывают дневную логарифмическую доходность LINK на одних и тех же новых датах.
 
 **[История проекта и эксперименты dot по DOGE/BNB](research/dot/README.md)** · [Результаты по гипотезам](research/dot/audit.md) · [Первые пять сделок и итог за период](research/dot/diagnostics.md) · [План следующего эксперимента](research/dot/next-experiment.md)

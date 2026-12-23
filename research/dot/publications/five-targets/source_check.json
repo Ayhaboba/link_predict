@@ -1,0 +1,51 @@
+{
+  "archives": {
+    "Bybit-OOF-falsification.zip": "93b604c632b9bf0e9d2fdb82bfa722654f2b8d2143480b736cfd4d99bd560a07",
+    "BTC-transfer.zip": "47b19dfe3d554282a0e7aafdd7c2ca93e0ddbcc80e35e59a7f9590c7fa9fdee0",
+    "CatBoost-XGB-DOGE-BNB.zip": "491c39cbec28a1f03f93915ebd011c16551747ff1bfe9b810b3438f01eb3d478",
+    "DOGE-BNB-signal-audit.zip": "234af7ec94e9aa81e56708717cca45eacf9166e448564ca4a7688418dc57c88e"
+  },
+  "verified_coin_days": 2890,
+  "verified_fit_schedules": 30,
+  "future_perturbation_tests": 10,
+  "test_dates": 1445,
+  "predictors": [
+    "weekday",
+    "sign1",
+    "sign30",
+    "ret1",
+    "trend3",
+    "trend7",
+    "sd7",
+    "sd30",
+    "turn_ratio",
+    "vs_btc7",
+    "abs1",
+    "abs7",
+    "abs20",
+    "hist_move3",
+    "hist_move5",
+    "hist_down5",
+    "hist_up5"
+  ],
+  "versions": {
+    "W1": [
+      "weekday",
+      "sign1",
+      "sign30",
+      "ret1",
+      "trend3",
+      "trend7",
+      "sd7",
+      "sd30",
+      "turn_ratio",
+      "vs_btc7"
+    ],
+    "short": [
+      "abs1",
+      "abs7",
+      "abs20"
+    ]
+  },
+  "panel_sha256": "e50c19a5f3c9f807a29f376308d6b3c087aa9ffaa299b4ceea7cc37acce76eb8"
+}
