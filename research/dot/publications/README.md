@@ -61,7 +61,19 @@
 - [BTC-LINK-forward.md](../sources/BTC-LINK-forward.md) · 15 205 байт
 - [BTC-transfer.png](../sources/BTC-transfer.png) · 225 783 байт
 - [BTC-transfer.zip](../sources/BTC-transfer.zip) · 1 780 952 байт
+- [Bybit-direction-timing-attribution.zip](../sources/Bybit-direction-timing-attribution.zip) · 8 761 604 байт
+- [Bybit-intraday-frequency-101-raw.zip](../sources/Bybit-intraday-frequency-101-raw.zip) · 6 522 683 байт
 - [Bybit-OOF-falsification.zip](../sources/Bybit-OOF-falsification.zip) · 4 163 023 байт
+- [Bybit-PreMay-and-Kraken.zip](../sources/Bybit-PreMay-and-Kraken.zip) · 5 307 116 байт
+- [DOGE-BNB-Bank-C-H11-H15.zip](../sources/DOGE-BNB-Bank-C-H11-H15.zip) · 560 832 байт
+- [DOGE-BNB-H01-H05.zip](../sources/DOGE-BNB-H01-H05.zip) · 2 912 437 байт
+- [DOGE-BNB-H1-short-heads.zip](../sources/DOGE-BNB-H1-short-heads.zip) · 703 364 байт
+- [DOGE-BNB-H3-short-selector.zip](../sources/DOGE-BNB-H3-short-selector.zip) · 813 273 байт
+- [DOGE-BNB-risk-timing-retest.zip](../sources/DOGE-BNB-risk-timing-retest.zip) · 2 036 167 байт
+- [DOGE-BNB-Stack-Simple-Admission.zip](../sources/DOGE-BNB-Stack-Simple-Admission.zip) · 692 281 байт
+- [DOGE-BNB-XGBoost-Bybit-proxy.zip](../sources/DOGE-BNB-XGBoost-Bybit-proxy.zip) · 1 820 075 байт
+- [H3-DOGE-intraday-frequency.zip](../sources/H3-DOGE-intraday-frequency.zip) · 3 407 514 байт
+- [Legacy-DOGE-BNB.zip](../sources/Legacy-DOGE-BNB.zip) · 2 123 749 байт
 - [Market-AR1-DOGE-BNB.zip](../sources/Market-AR1-DOGE-BNB.zip) · 1 376 619 байт
 
 ## LINK
