@@ -1,0 +1,28 @@
+{
+  "design": "LINK-RV-FROZEN-1",
+  "train_target_first": "2025-12-03",
+  "train_target_last": "2026-11-30",
+  "train_count": 363,
+  "test_first": "2026-12-01",
+  "first_review_through": "2026-12-23",
+  "lookback_btc": 20,
+  "btc_down": -0.05,
+  "btc_up": 0.05,
+  "unit": "bps",
+  "basic": [
+    2.3782871335304914,
+    0.5892227023053302
+  ],
+  "augmented": [
+    2.5643420552112244,
+    0.5520540844710418,
+    0.09198082477429104,
+    0.005782464384264447
+  ],
+  "loss": "absolute_error_rv_bps",
+  "rho_bps2": 3952.7400057055465,
+  "alpha": 0.05,
+  "audit_sha256": "3c86c97d0c4f4ee8a6e28ff2a685ad7d92057938fac0aea0a61440ad2a878c67",
+  "predictions_sha256": "3556eb8963d43581481a3e1187b5f1c315c67fec0adad46cbc2b3179ec886b37",
+  "first_review": "Retrospective test on previously elapsed days. No retuning."
+}
