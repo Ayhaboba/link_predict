@@ -1,0 +1,39 @@
+{
+  "archives": {
+    "Bybit-OOF-falsification.zip": "93b604c632b9bf0e9d2fdb82bfa722654f2b8d2143480b736cfd4d99bd560a07",
+    "BTC-transfer.zip": "47b19dfe3d554282a0e7aafdd7c2ca93e0ddbcc80e35e59a7f9590c7fa9fdee0",
+    "DOGE-BNB-five-targets.zip": "b66b8fd8c916a80420acb52e1017212bfb71c71acecc05d51052e7df529b2b2b"
+  },
+  "features": [
+    "weekday",
+    "sign1",
+    "sign30",
+    "ret1",
+    "trend3",
+    "trend7",
+    "sd7",
+    "sd30",
+    "turn_ratio",
+    "vs_btc7",
+    "abs1",
+    "abs7",
+    "abs20",
+    "hist_move3",
+    "hist_move5",
+    "hist_down5",
+    "hist_up5"
+  ],
+  "counts": {
+    "ADA": 1846,
+    "AVAX": 1846,
+    "BNB": 1846,
+    "DOGE": 1846,
+    "DOT": 1846,
+    "ETH": 1846,
+    "SOL": 1846,
+    "TRX": 1846,
+    "XLM": 1846,
+    "XRP": 1846
+  },
+  "sha256": "528febb02fc0c648d47a471cd5c81baaa3f7192ce009eeb2f852e3f22ec9af9d"
+}
