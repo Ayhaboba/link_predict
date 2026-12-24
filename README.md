@@ -1,5 +1,7 @@
 # Прогноз LINK с историей BTC
 
+**[Сравнение замороженных прогнозов волатильности LINK](research/link-rv-forward/README.md)** · [График за 1–23 декабря](research/link-rv-forward/december.svg) · [Результаты по дням](research/link-rv-forward/comparison.json)
+
 **[Аудит LINK от 24.12.2026](research/link-method-audit/README.md)** · [Протокол проверки волатильности](research/link-method-audit/protocol.md) · [Числа и проверки](research/link-method-audit/audit.json)
 
 [Архив исследований, кода и моделей](research/dot/publications/README.md) · [График реакции LINK на новости](research/link-news/README.md)
