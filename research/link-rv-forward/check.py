@@ -249,6 +249,66 @@ def verify(a, b, where="report"):
         require(a == b, where)
 
 
+def ticket(result, inputs, btc_close, recorded_utc):
+    """Reconstruct a dated forecast from inputs ending before its target day."""
+    ts = datetime.fromisoformat(recorded_utc)
+    require(ts.utcoffset() == timedelta(0), "forecast time must be UTC")
+    target = ts.date()
+    origin = target - ONE
+    index = (origin - START).days
+    require(0 <= index < len(result["days"]), "missing prior RV for registered forecast")
+    row = result["days"][index]
+    require(row["target"] == str(origin), "incorrect RV date")
+    lock, _, states = inputs
+    btc = result["inputs"]["btc_usd"]
+    if str(origin) in btc:
+        verify(float(btc[str(origin)]), btc_close, "BTC close changed after forecast")
+    # Limit the input calendar to the two closes used by this forecast.
+    base = str(origin - lock["lookback_btc"]*ONE)
+    pair = {base: btc[base], str(origin): positive(btc_close)}
+    change, state = day_input(target, pair, lock, states)
+    a, b = forecasts(lock, row["actual"], state)
+    return dict(recorded_utc=recorded_utc, origin=str(origin), target=str(target),
+                btc_close=positive(btc_close), prior_rv=row["actual"],
+                btc_change_20d=change, state=state, link=a, link_btc=b)
+
+
+def restore_tickets(result, inputs, saved):
+    if not saved:
+        return
+    seen = set()
+    scored = {d["target"]: d for d in result["days"]}
+    for item in saved:
+        verify(ticket(result, inputs, item["btc_close"], item["recorded_utc"]), item, "ticket")
+        target = item["target"]
+        require(target not in seen, "duplicate registered date")
+        seen.add(target)
+        if target in scored:
+            for field in ("origin", "prior_rv", "btc_change_20d", "state", "link", "link_btc"):
+                verify(item[field], scored[target][field], f"{target} forecast mismatch for {field}")
+    result["registered"] = list(saved)
+
+
+def record_next(result, inputs, cache):
+    origin = date.fromisoformat(result["last"])
+    target = origin + ONE
+    require(target == datetime.now(timezone.utc).date(), "record only the current open UTC day")
+    values = btc_history(cache, origin)
+    check_btc(values, origin)
+    for day, close in result["inputs"]["btc_usd"].items():
+        verify(close, values[day], day)
+    now = datetime.now(timezone.utc)
+    require(target == now.date(), "UTC day changed during download")
+    close = values[str(origin)]
+    saved = result.get("registered", [])
+    for item in saved:
+        if item["target"] == str(target):
+            verify(item["btc_close"], close, "BTC close changed")
+            return
+    saved = saved + [ticket(result, inputs, close, now.isoformat(timespec="seconds"))]
+    restore_tickets(result, inputs, saved)
+
+
 def replay(saved, inputs):
     rows = {r["target"]: r for r in saved["days"]}
 
@@ -258,6 +318,7 @@ def replay(saved, inputs):
 
     result = compare(date.fromisoformat(saved["last"]), *inputs,
                      saved["inputs"]["btc_usd"], saved["inputs"]["anchor_sha256"], actual)
+    restore_tickets(result, inputs, saved.get("registered", []))
     verify(result, saved)
     return result
 
@@ -266,11 +327,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fetch", action="store_true", help="rebuild from the primary archives")
     parser.add_argument("--through", type=date.fromisoformat, help="extend through closed UTC date YYYY-MM-DD")
+    parser.add_argument("--record-next", action="store_true",
+                        help="save a timestamped estimate for the open UTC day without seeing its outcome")
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache" / "link-rv")
     args = parser.parse_args()
     inputs = training()
     prior = replay(json.loads(OUT.read_text()), inputs) if OUT.exists() else None
-    if args.fetch or args.through:
+    if args.fetch or args.through or args.record_next:
         previous_end = date.fromisoformat(prior["last"]) if prior else FIRST_END
         end = args.through or previous_end
         require(FIRST_END <= previous_end <= end < datetime.now(timezone.utc).date(),
@@ -281,7 +344,10 @@ def main():
             verify(prior["inputs"]["anchor_sha256"], result["inputs"]["anchor_sha256"])
             for day, close in prior["inputs"]["btc_usd"].items():
                 verify(close, result["inputs"]["btc_usd"][day], day)
-        if not prior or end > previous_end:
+            restore_tickets(result, inputs, prior.get("registered", []))
+        if args.record_next:
+            record_next(result, inputs, args.cache)
+        if not prior or end > previous_end or len(result.get("registered", [])) > len(prior.get("registered", [])):
             payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
             replay(json.loads(payload), inputs)
             with tempfile.NamedTemporaryFile("w", dir=HERE, delete=False, encoding="utf-8") as tmp:
@@ -292,6 +358,9 @@ def main():
         result = prior
     print(result["first"], "to", result["last"], "UTC")
     print(json.dumps(result["summary"], indent=2))
+    for item in result.get("registered", []):
+        if item["target"] > result["last"]:
+            print("Pending (excluded from scores)", json.dumps(item, indent=2))
 
 
 if __name__ == "__main__":
