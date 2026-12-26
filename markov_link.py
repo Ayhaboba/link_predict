@@ -21,11 +21,24 @@ FEATURES = ["momentum_bps", "return_bps"]
 ONE_DAY = pd.Timedelta(days=1)
 
 
-def make_observations(closes: pd.Series) -> pd.DataFrame:
+def make_observations(
+    closes: pd.Series,
+    *,
+    threshold_mode: str = "fixed",
+    percentile_window: int = 365,
+) -> pd.DataFrame:
     # The video defines momentum as a sum of the 20 simple daily returns.
     daily = closes.asfreq("D").pct_change(fill_method=None) * 10_000
     momentum = daily.rolling(WINDOW).sum()
     data = pd.DataFrame({"return_bps": daily, "momentum_bps": momentum}).dropna()
+    if threshold_mode == "percentile":
+        from quant.regime import percentile_regime
+
+        coded = percentile_regime(data.momentum_bps, window=percentile_window)
+        data["state"] = coded.map({-1: 0, 0: 1, 1: 2})
+        return data.dropna(subset=["state"])
+    if threshold_mode != "fixed":
+        raise ValueError(f"Unknown threshold_mode: {threshold_mode}")
     data["state"] = np.select(
         [data.momentum_bps.le(-THRESHOLD_BPS + 1e-9), data.momentum_bps.ge(THRESHOLD_BPS - 1e-9)],
         [0, 2], default=1,
@@ -209,6 +222,8 @@ def main():
     parser.add_argument("--cache", type=Path, default=Path(".cache"))
     parser.add_argument("--output", type=Path, default=Path("results/markov"))
     parser.add_argument("--refresh", action="store_true", help="Fetch completed LINK closes after the bundled snapshot")
+    parser.add_argument("--threshold-mode", choices=("fixed", "percentile"), default="fixed")
+    parser.add_argument("--percentile-window", type=int, default=365)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     prices = load_link_prices(args.cache)
@@ -219,7 +234,10 @@ def main():
     test_start = anniversary.to_period("Q")
     if test_start.start_time < anniversary:
         test_start += 1
-    predictions, latest = walk_forward(make_observations(prices), test_start.start_time)
+    predictions, latest = walk_forward(
+        make_observations(prices, threshold_mode=args.threshold_mode, percentile_window=args.percentile_window),
+        test_start.start_time,
+    )
     scored = predictions.dropna(subset=["actual_state"])
     latest["backtest_start_utc"] = str(scored.target_date_utc.min().date())
     latest["backtest_end_utc"] = str(scored.target_date_utc.max().date())
