@@ -11,6 +11,7 @@ from scipy.special import expit
 from threadpoolctl import threadpool_limits
 
 from forecast_models import SEED
+from garch_features import garch_feature_frame
 from market_data import append_current_link_closes, load_link_prices
 from quant.labeling import DEFAULT_VOL_K, binary_direction_target, precision_lift
 from quant.regime import percentile_regime, regime_feature_frame
@@ -22,11 +23,23 @@ GROUPS = {
     "momentum": ("roc_5d", "roc_20d", "roc_60d"),
     "risk": ("volatility_20d", "volatility_ratio_5_20", "drawdown_60d"),
 }
+GARCH_FIELDS = ("garch_vol_1d", "garch_vol_20d")
 VARIANTS = {
     "base": BASE,
     **{name: BASE + fields for name, fields in GROUPS.items()},
     "all": BASE + tuple(field for fields in GROUPS.values() for field in fields),
 }
+
+
+def variant_map(*, garch_features: bool = False):
+    groups = dict(GROUPS)
+    if garch_features:
+        groups["garch"] = GARCH_FIELDS
+    return {
+        "base": BASE,
+        **{name: BASE + fields for name, fields in groups.items()},
+        "all": BASE + tuple(field for fields in groups.values() for field in fields),
+    }
 MODELS = ("XGBoost", "CatBoost")
 BLOCK = 40
 BOOTSTRAP_REPEATS = 3000
@@ -38,6 +51,9 @@ def build_dataset(
     extra_features: bool = False,
     regime_mode: str = "fixed",
     percentile_window: int = 365,
+    garch_features: bool = False,
+    garch_min_obs: int = 252,
+    garch_refit_every: int = 1,
 ):
     closes = prices.asfreq("D")
     returns = closes.pct_change(fill_method=None) * 100
@@ -59,6 +75,11 @@ def build_dataset(
     features["volatility_20d"] = vol20
     features["volatility_ratio_5_20"] = (vol5 / vol20.replace(0, np.nan)).mask(vol20.eq(0), 0)
     features["drawdown_60d"] = (closes / closes.rolling(60).max() - 1) * 100
+    if garch_features:
+        garch = garch_feature_frame(
+            returns, min_obs=garch_min_obs, refit_every=garch_refit_every, scale=1.0
+        )
+        features = features.join(garch, how="left")
     if extra_features:
         extra = regime_feature_frame(closes, percentile_window=percentile_window)
         from quant.kalman import local_linear_trend_tstat
@@ -218,7 +239,8 @@ def score(predictions, *, target_mode="sign", vol_k=DEFAULT_VOL_K, volatility=No
     return scored, pd.concat(frames, ignore_index=True)
 
 
-def paired_comparisons(scored):
+def paired_comparisons(scored, variants=None):
+    variants = VARIANTS if variants is None else variants
     errors = scored.pivot(index="forecast_date", columns=["model", "variant"], values="brier")
     if errors.isna().any().any():
         raise ValueError("Different backtest days across feature sets")
@@ -229,7 +251,7 @@ def paired_comparisons(scored):
     report = []
     for model in MODELS:
         for variant, reference in (
-            *((key, (model, "base")) for key in VARIANTS if key != "base"),
+            *((key, (model, "base")) for key in variants if key != "base"),
             ("all", ("Baseline", "frequency")),
             ("all", ("Baseline", "regime_frequency")),
         ):
@@ -251,6 +273,9 @@ def main():
     parser.add_argument("--regime-mode", choices=("fixed", "percentile"), default="fixed")
     parser.add_argument("--percentile-window", type=int, default=365)
     parser.add_argument("--extra-features", action="store_true")
+    parser.add_argument("--garch-features", action="store_true")
+    parser.add_argument("--garch-min-obs", type=int, default=252)
+    parser.add_argument("--garch-refit-every", type=int, default=1)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     prices = load_link_prices(args.cache)
@@ -259,8 +284,10 @@ def main():
         prices = append_current_link_closes(prices, last_closed)
     data = build_dataset(
         prices, extra_features=args.extra_features, regime_mode=args.regime_mode,
-        percentile_window=args.percentile_window,
+        percentile_window=args.percentile_window, garch_features=args.garch_features,
+        garch_min_obs=args.garch_min_obs, garch_refit_every=args.garch_refit_every,
     )
+    variants = variant_map(garch_features=args.garch_features)
     if data.empty or data.index[-1] != prices.index[-1]:
         raise ValueError("LINK feature history is incomplete at the last closed day")
     anniversary = prices.index[0] + pd.DateOffset(years=2)
@@ -270,7 +297,8 @@ def main():
     forecast = data.loc[data.index >= first_quarter.start_time - pd.Timedelta(days=1)]
     with ProcessPoolExecutor(max_workers=2) as workers:
         tasks = [workers.submit(run_models, name, data, forecast,
-                                target_mode=args.target_mode, vol_k=args.vol_k) for name in MODELS]
+                                target_mode=args.target_mode, vol_k=args.vol_k,
+                                variants=variants) for name in MODELS]
         results = [task.result() for task in tasks]
     predictions = pd.concat(
         [*(rows for rows, _ in results),
@@ -281,7 +309,7 @@ def main():
         predictions, target_mode=args.target_mode, vol_k=args.vol_k,
         volatility=data.volatility_20d,
     )
-    comparison = paired_comparisons(scored)
+    comparison = paired_comparisons(scored, variants=variants)
     explanations = {name: result[1] for name, result in zip(MODELS, results)}
     recent = predictions.loc[predictions.forecast_date.eq(prices.index[-1])].copy()
     latest = {
@@ -292,7 +320,7 @@ def main():
         "first_test_origin": str(scored.forecast_date.min().date()),
         "last_test_origin": str(scored.forecast_date.max().date()),
         "last_test_outcome": str(scored.target_date.max().date()),
-        "feature_values": {key: float(data[key].iloc[-1]) for key in VARIANTS["all"]},
+        "feature_values": {key: float(data[key].iloc[-1]) for key in variants["all"]},
         "full_explanations": explanations,
         "latest_predictions": recent[["model", "variant", "p_up", "estimate_pct"]].to_dict("records"),
     }

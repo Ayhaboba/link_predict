@@ -110,3 +110,4 @@ xLSTM-Mixer использует авторские NLinear, нормализа�
 - Цель 20 дней по умолчанию остаётся `actual_return_pct > 0`. Флаг `--target-mode vol_normalized --vol-k 0.1` требует превышения `k * volatility_20d` и добавляет precision lift.
 - Режим BTC и LINK по умолчанию использует пороги ±5%. `--regime-mode percentile` и `--threshold-mode percentile` берут причинные годовые квантили. `--extra-features` добавляет KER, variance ratio, ADX, ATR% и t-статистику локального тренда.
 - В `link_trade_actions.py` метка тройного барьера пишется в `barrier_label`. `--entry-mode probability`, `--crossing-only`, `--sizing vol_target|fixed_risk` и `--expanded-metrics` не меняют базовый прогон, пока флаги не указаны.
+- `--garch-features` добавляет причинные колонки `garch_vol_1d` и `garch_vol_20d` и вариант абляции `garch`. Отдельная оценка волатильности: `.venv/bin/python garch_model.py --output results/garch`.

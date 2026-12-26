@@ -8,3 +8,4 @@ einops==0.8.2
 xlstm==1.0.3
 plotly==6.5.2
 matplotlib==3.10.8
+arch==9.0.0
