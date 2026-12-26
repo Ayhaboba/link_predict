@@ -51,3 +51,9 @@ def test_circular_permutation_detects_aligned_signal():
     assert strong["p_value"] < weak["p_value"]
     summary = expanded_trade_metrics(returns, n_perm=50)
     assert "psr" in summary and "dsr" in summary and "expectancy" in summary
+    listed = expanded_trade_metrics(
+        [{"net_return_pct": 2.0}, {"net_return_pct": -1.0}, {"net_return_pct": 1.5}],
+        n_perm=20,
+    )
+    assert listed["n_trades"] == 3
+    assert listed["win_rate"] == 2 / 3

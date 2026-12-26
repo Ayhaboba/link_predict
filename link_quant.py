@@ -61,16 +61,22 @@ def main():
         "spread": residual.reindex(prices.index).diff(),
     }).dropna()
     combined = combine_strategies(streams)
+    def numeric(value):
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if isinstance(value, (int, np.integer)):
+            return int(value)
+        if isinstance(value, (float, np.floating)):
+            number = float(value)
+            return None if not np.isfinite(number) else number
+        return value
+
     latest = {
         "price_end": str(prices.index[-1].date()),
-        "engle_granger": {key: (float(value) if np.isscalar(value) else value)
-                          for key, value in eg.items() if key != "critical_values"},
+        "engle_granger": {key: numeric(value) for key, value in eg.items() if key != "critical_values"},
         "engle_granger_critical_values": eg["critical_values"],
-        "markov_filter": {key: (float(value) if np.isscalar(value) else value)
-                          for key, value in benchmark.items()},
-        "trade_metrics": {key: (None if isinstance(value, float) and not np.isfinite(value) else
-                                (float(value) if np.isscalar(value) else value))
-                          for key, value in metrics.items()},
+        "markov_filter": {key: numeric(value) for key, value in benchmark.items()},
+        "trade_metrics": {key: numeric(value) for key, value in metrics.items()},
         "cusum": monitor["returns"]["cusum"],
         "portfolio_last_weights": {
             method: combined["weights"][method].dropna().iloc[-1].to_dict()

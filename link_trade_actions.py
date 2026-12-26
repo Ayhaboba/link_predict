@@ -203,8 +203,9 @@ def paper_portfolio(
         fraction = 1.0
         if sizing != "full":
             stop_price = None
-            if atr is not None and float(trade.stop_atr) > 0:
-                stop_price = trade.entry_price - float(trade.stop_atr) * float(atr.at[selected.decision])
+            if atr is not None:
+                stop_multiple = float(trade.stop_atr) if float(trade.stop_atr) > 0 else 1.0
+                stop_price = trade.entry_price - stop_multiple * float(atr.at[selected.decision])
             fraction = position_fraction(
                 mode=sizing, signal=1.0,
                 asset_vol=None if asset_vol is None else float(asset_vol.get(selected.decision, np.nan)),

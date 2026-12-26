@@ -65,3 +65,9 @@ def test_paper_portfolio_default_sizing_matches_full_equity():
     pd.testing.assert_series_equal(nav, nav_sized)
     assert trades[0]["gain"] == trades_sized[0]["gain"]
     assert blocked == 0
+    atr = pd.Series(1.0, index=pd.Index([dates[0] - pd.Timedelta(days=1)]))
+    nav_risk, trades_risk, _ = paper_portfolio(
+        choices, outcomes, path, dates[0], dates[-1], 20, sizing="fixed_risk", atr=atr
+    )
+    assert trades_risk[0]["fraction"] == pytest.approx(0.1)
+    assert nav_risk.iloc[-1] != nav.iloc[-1] or trades_risk[0]["fraction"] == 1.0

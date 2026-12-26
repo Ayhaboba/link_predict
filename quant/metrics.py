@@ -168,10 +168,16 @@ def circular_permutation_test(
 def expanded_trade_metrics(trades, nav=None, *, n_trials: int = 1, n_perm: int = 200, seed: int = 419) -> dict:
     """Collect the expanded metrics used by the optional evaluation helpers."""
     if isinstance(trades, pd.DataFrame):
-        if "net_return_pct" in trades.columns:
-            returns = trades["net_return_pct"].to_numpy(dtype=float) / 100
-        elif "gain" in trades.columns:
-            returns = trades["gain"].to_numpy(dtype=float)
+        frame = trades
+    elif isinstance(trades, list) and trades and isinstance(trades[0], dict):
+        frame = pd.DataFrame(trades)
+    else:
+        frame = None
+    if frame is not None:
+        if "net_return_pct" in frame.columns:
+            returns = frame["net_return_pct"].to_numpy(dtype=float) / 100
+        elif "gain" in frame.columns:
+            returns = frame["gain"].to_numpy(dtype=float)
         else:
             raise ValueError("trades must contain net_return_pct or gain")
     else:
