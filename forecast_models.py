@@ -71,7 +71,22 @@ def sequence_with_regime(values, regime):
     return np.concatenate([current, values], axis=2)
 
 
-def fit_predict(name, params, x_train, y_train, x_test, *, regimes=None):
+def append_garch_feature(values, garch_vol):
+    """Append a causal GARCH volatility column to a 2-D or 3-D feature block."""
+    vol = np.asarray(garch_vol, dtype=float).reshape(len(values), 1)
+    if values.ndim == 3:
+        extra = np.zeros((values.shape[0], values.shape[1], 1), dtype=values.dtype)
+        extra[:, -1, 0] = vol[:, 0]
+        return np.concatenate([values, extra], axis=2)
+    return np.column_stack([np.asarray(values).reshape(len(values), -1), vol])
+
+
+def fit_predict(name, params, x_train, y_train, x_test, *, regimes=None, garch=None):
+    if garch is not None:
+        x_train = append_garch_feature(x_train, garch[0])
+        x_test = append_garch_feature(x_test, garch[1])
+        if x_train.ndim == 2 and name in ("LSTM", "xLSTM-Mixer"):
+            raise ValueError("Sequence models need a 3-D tensor before GARCH attachment")
     if name in ("LSTM", "xLSTM-Mixer"):
         if regimes is not None:
             x_train = sequence_with_regime(x_train, regimes[0])

@@ -110,10 +110,31 @@ def build_examples(prices: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
     return dates, windows[valid]
 
 
-def btc_regime(btc_closes: pd.Series) -> pd.Series:
-    """Classify each completed close using the preceding 20 realized daily returns."""
+def btc_regime(
+    btc_closes: pd.Series,
+    *,
+    threshold_mode: str = "fixed",
+    percentile_window: int = 365,
+    lower_q: float = 0.05,
+    upper_q: float = 0.95,
+) -> pd.Series:
+    """Classify each completed close using the preceding 20 realized daily returns.
+
+    The default ``threshold_mode="fixed"`` keeps the published ±5% cuts.
+    ``threshold_mode="percentile"`` replaces those cuts with causal trailing
+    quantiles of the same 20-day log-sum.
+    """
     daily_changes = np.log(btc_closes.asfreq("D")).diff()
     trailing = daily_changes.rolling(REGIME_WINDOW).sum()
+    if threshold_mode == "percentile":
+        from quant.regime import percentile_regime
+
+        regime = percentile_regime(
+            trailing, window=percentile_window, lower_q=lower_q, upper_q=upper_q
+        )
+        return regime.rename("btc_regime")
+    if threshold_mode != "fixed":
+        raise ValueError(f"Unknown threshold_mode: {threshold_mode}")
     regime = pd.Series(0, index=trailing.index, name="btc_regime", dtype="Int8")
     # Tolerance keeps exact ±5% closes on the correct side after taking logarithms.
     regime.loc[trailing.ge(np.log1p(REGIME_THRESHOLD) - 1e-12)] = 1

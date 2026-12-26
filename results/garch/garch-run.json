@@ -1,0 +1,14 @@
+{
+  "source": "Coin Metrics PriceUSD (daily UTC close)",
+  "prices_start": "2017-09-29",
+  "prices_end": "2026-12-21",
+  "prices_days": 3371,
+  "return": "daily log return",
+  "horizon": 1,
+  "min_obs": 252,
+  "refit_every": 1,
+  "dist": "t",
+  "rolling_window": 20,
+  "ewma_lambda": 0.94,
+  "realized_proxy": "next-day squared log return"
+}

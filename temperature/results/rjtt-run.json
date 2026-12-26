@@ -1,0 +1,52 @@
+{
+  "station": "RJTT",
+  "coverage": {
+    "daily_rows": 4012,
+    "daily_start": "2016-01-01",
+    "daily_end": "2026-12-25",
+    "daily_tmax_coverage": 1.0,
+    "tgroup_daily_coverage": 0.0,
+    "mslp_daily_coverage": 0.0,
+    "pressure_daily_coverage": 1.0
+  },
+  "test_start": "2022-01-01",
+  "garch_refit_every": 5,
+  "checks": {
+    "h1": {
+      "truncation": {
+        "horizon": 1,
+        "cutoff": "2026-11-16",
+        "matched": true,
+        "hmm_max_abs_diff": 9.331979633486753e-12
+      },
+      "perturbation": {
+        "horizon": 1,
+        "origin": "2024-06-28",
+        "matched": true
+      },
+      "hmm_backend": "hmmlearn",
+      "garch_refit_every": 5,
+      "test_start": "2022-01-01",
+      "test_end": "2026-12-24",
+      "n_origins": 1819
+    },
+    "h2": {
+      "truncation": {
+        "horizon": 2,
+        "cutoff": "2026-11-16",
+        "matched": true,
+        "hmm_max_abs_diff": 1.582678432754392e-11
+      },
+      "perturbation": {
+        "horizon": 2,
+        "origin": "2024-06-28",
+        "matched": true
+      },
+      "hmm_backend": "hmmlearn",
+      "garch_refit_every": 5,
+      "test_start": "2022-01-01",
+      "test_end": "2026-12-23",
+      "n_origins": 1818
+    }
+  }
+}

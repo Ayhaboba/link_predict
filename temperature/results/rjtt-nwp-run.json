@@ -1,0 +1,177 @@
+{
+  "coverage": [
+    {
+      "model": "jma_msm",
+      "horizon": 1,
+      "n_days": 1637,
+      "start": "2022-07-03",
+      "end": "2026-12-25",
+      "coverage": 0.4989332520572996
+    },
+    {
+      "model": "jma_msm",
+      "horizon": 2,
+      "n_days": 1625,
+      "start": "2022-07-04",
+      "end": "2026-12-25",
+      "coverage": 0.49527583053946966
+    },
+    {
+      "model": "jma_gsm",
+      "horizon": 1,
+      "n_days": 3281,
+      "start": "2018-01-01",
+      "end": "2026-12-25",
+      "coverage": 1.0
+    },
+    {
+      "model": "jma_gsm",
+      "horizon": 2,
+      "n_days": 3281,
+      "start": "2018-01-01",
+      "end": "2026-12-25",
+      "coverage": 1.0
+    },
+    {
+      "model": "gfs_seamless",
+      "horizon": 1,
+      "n_days": 2081,
+      "start": "2021-03-25",
+      "end": "2026-12-25",
+      "coverage": 0.634257848217007
+    },
+    {
+      "model": "gfs_seamless",
+      "horizon": 2,
+      "n_days": 2079,
+      "start": "2021-03-26",
+      "end": "2026-12-25",
+      "coverage": 0.6336482779640353
+    },
+    {
+      "model": "ecmwf_ifs025",
+      "horizon": 1,
+      "n_days": 1055,
+      "start": "2024-02-05",
+      "end": "2026-12-25",
+      "coverage": 0.321548308442548
+    },
+    {
+      "model": "ecmwf_ifs025",
+      "horizon": 2,
+      "n_days": 1054,
+      "start": "2024-02-06",
+      "end": "2026-12-25",
+      "coverage": 0.32124352331606215
+    },
+    {
+      "model": "icon_seamless",
+      "horizon": 1,
+      "n_days": 1067,
+      "start": "2024-01-20",
+      "end": "2026-12-25",
+      "coverage": 0.32520572996037794
+    },
+    {
+      "model": "icon_seamless",
+      "horizon": 2,
+      "n_days": 1070,
+      "start": "2024-01-21",
+      "end": "2026-12-25",
+      "coverage": 0.32612008533983544
+    },
+    {
+      "model": "ecmwf_aifs025",
+      "horizon": 1,
+      "n_days": 361,
+      "start": "2024-03-15",
+      "end": "2025-03-10",
+      "coverage": 0.11002743066138372
+    },
+    {
+      "model": "ecmwf_aifs025",
+      "horizon": 2,
+      "n_days": 360,
+      "start": "2024-03-16",
+      "end": "2025-03-10",
+      "coverage": 0.1097226455348979
+    }
+  ],
+  "windows": [
+    {
+      "window": "A",
+      "horizon": 1,
+      "models": [
+        "jma_msm",
+        "jma_gsm",
+        "gfs_seamless"
+      ],
+      "start": "2022-10-04",
+      "end": "2026-12-24",
+      "n": 1504,
+      "best_raw_nwp": "gfs_seamless",
+      "best_raw_nwp_mae": 1.0565824468085105
+    },
+    {
+      "window": "B",
+      "horizon": 1,
+      "models": [
+        "jma_msm",
+        "jma_gsm",
+        "gfs_seamless",
+        "ecmwf_ifs025"
+      ],
+      "start": "2024-05-08",
+      "end": "2026-12-24",
+      "n": 960,
+      "best_raw_nwp": "gfs_seamless",
+      "best_raw_nwp_mae": 1.05875
+    },
+    {
+      "window": "A",
+      "horizon": 2,
+      "models": [
+        "jma_msm",
+        "jma_gsm",
+        "gfs_seamless"
+      ],
+      "start": "2022-10-06",
+      "end": "2026-12-04",
+      "n": 1412,
+      "best_raw_nwp": "gfs_seamless",
+      "best_raw_nwp_mae": 1.1728753541076486
+    },
+    {
+      "window": "B",
+      "horizon": 2,
+      "models": [
+        "jma_msm",
+        "jma_gsm",
+        "gfs_seamless",
+        "ecmwf_ifs025"
+      ],
+      "start": "2024-05-11",
+      "end": "2026-12-04",
+      "n": 870,
+      "best_raw_nwp": "nwp_mean",
+      "best_raw_nwp_mae": 1.1763218390804597
+    }
+  ],
+  "causality": [
+    {
+      "horizon": 1,
+      "cutoff": "2026-11-16",
+      "bias_truncation_matched": true,
+      "bias_perturbation_matched": true,
+      "origin": "2026-10-07"
+    },
+    {
+      "horizon": 2,
+      "cutoff": "2026-11-16",
+      "bias_truncation_matched": true,
+      "bias_perturbation_matched": true,
+      "origin": "2026-10-07"
+    }
+  ],
+  "min_hours": 20
+}

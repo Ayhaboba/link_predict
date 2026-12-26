@@ -96,3 +96,18 @@ xLSTM-Mixer использует авторские NLinear, нормализа�
 - XGBoost и CatBoost оценивают чистый результат для каждого действия. Сравниваются модель с фиксированным выходом, модель с выбором правил выхода и модель с тем же выбором плюс RSI, ATR и относительные признаки MA20 и MA50 из ролика.
 - В каждом квартале для обучения доступны только входы, для которых полностью прошло исходное 20-дневное окно. Тест использует одну позицию LINK/USD за раз и одинаковое окно оценки для всех стратегий. Контроли — ожидание, вход каждый доступный день с широким ATR, повторяемое удержание на 20 дней и покупка на весь тест. Просадка считается по дневной стоимости счёта с учётом издержек выхода.
 - Парные оценки и фактические чистые исходы — в [link-actions-predictions.csv](results/link-actions/link-actions-predictions.csv). Итоги симуляции — в [link-actions-metrics.csv](results/link-actions/link-actions-metrics.csv), сделки — в [link-actions-trades.csv](results/link-actions/link-actions-trades.csv).
+
+## Дополнительные причинные модули
+
+Пакет `quant/` добавляет необязательные цели, признаки режима, фильтр Калмана, коинтеграцию LINK–BTC, мета-разметку, правила входа, сайзинг, проверки на утечку будущего и мониторинг деградации. Опубликованные команды выше сохраняют прежние значения по умолчанию.
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt pytest
+.venv/bin/python -m pytest
+.venv/bin/python link_quant.py --output results-local/quant
+```
+
+- Цель 20 дней по умолчанию остаётся `actual_return_pct > 0`. Флаг `--target-mode vol_normalized --vol-k 0.1` требует превышения `k * volatility_20d` и добавляет precision lift.
+- Режим BTC и LINK по умолчанию использует пороги ±5%. `--regime-mode percentile` и `--threshold-mode percentile` берут причинные годовые квантили. `--extra-features` добавляет KER, variance ratio, ADX, ATR% и t-статистику локального тренда.
+- В `link_trade_actions.py` метка тройного барьера пишется в `barrier_label`. `--entry-mode probability`, `--crossing-only`, `--sizing vol_target|fixed_risk` и `--expanded-metrics` не меняют базовый прогон, пока флаги не указаны.
+- `--garch-features` добавляет причинные колонки `garch_vol_1d` и `garch_vol_20d` и вариант абляции `garch`. Отдельная оценка волатильности: `.venv/bin/python garch_model.py --output results/garch`.

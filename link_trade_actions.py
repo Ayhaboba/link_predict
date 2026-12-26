@@ -13,6 +13,10 @@ from threadpoolctl import threadpool_limits
 from forecast_models import fit_predict
 from link_20d import BASE
 from link_spot_candles import load_spot_candles
+from quant.execution import apply_entry_rules
+from quant.labeling import triple_barrier_labels
+from quant.metrics import expanded_trade_metrics
+from quant.sizing import causal_asset_volatility, position_fraction
 
 HOLD_DAYS = 20
 DEFAULT_COST_BPS = 20.0
@@ -118,7 +122,9 @@ def build_outcomes(candles, features, atr, bps):
                 "stop_atr": stop, "take_atr": take,
                 "net_return_pct": 100 * net_return(path.open.iloc[0], closed.price, bps),
             })
-    return pd.DataFrame(records).merge(features, left_on="decision", right_index=True, validate="many_to_one")
+    outcomes = pd.DataFrame(records).merge(features, left_on="decision", right_index=True, validate="many_to_one")
+    outcomes["barrier_label"] = triple_barrier_labels(outcomes["reason"])
+    return outcomes
 
 
 def fit_action_values(name, data, test):
@@ -146,20 +152,45 @@ def fit_action_values(name, data, test):
     return pd.concat(forecasts, ignore_index=True)
 
 
-def choose_actions(forecasts):
+def choose_actions(
+    forecasts,
+    *,
+    entry_mode: str = "prediction_pct",
+    threshold: float = 0.0,
+    crossing_only: bool = False,
+    signal_column: str | None = None,
+):
     ordered = forecasts.sort_values("prediction_pct", ascending=False, kind="stable")
     preferred = ordered.drop_duplicates(["model", "strategy", "decision"]).copy()
-    preferred["action"] = preferred.action.where(preferred.prediction_pct.gt(0), "wait")
-    return preferred.sort_values(["model", "strategy", "decision"])
+    column = signal_column or ("p_up" if entry_mode == "probability" and "p_up" in preferred.columns else "prediction_pct")
+    if entry_mode == "prediction_pct" and threshold == 0.0 and not crossing_only and column == "prediction_pct":
+        preferred["action"] = preferred.action.where(preferred.prediction_pct.gt(0), "wait")
+        return preferred.sort_values(["model", "strategy", "decision"])
+    marked = apply_entry_rules(
+        preferred.sort_values(["model", "strategy", "decision"]),
+        signal_column=column, mode=entry_mode, threshold=threshold, crossing_only=crossing_only,
+    )
+    marked["action"] = marked.action.where(marked.enter, "wait")
+    return marked.sort_values(["model", "strategy", "decision"])
 
 
-def paper_portfolio(choices, outcomes, candles, start, end, bps):
+def paper_portfolio(
+    choices, outcomes, candles, start, end, bps,
+    *,
+    sizing: str = "full",
+    target_vol: float = 0.15,
+    risk_fraction: float = 0.01,
+    max_exposure: float = 1.0,
+    vol_window: int = 20,
+    atr: pd.Series | None = None,
+):
     options = outcomes.set_index(["decision", "action"])
     nav = pd.Series(np.nan, index=candles.loc[start:end].index)
     open_until = pd.Timestamp.min
     capital = 100.0
     trades = []
     blocked = 0
+    asset_vol = causal_asset_volatility(candles.close, vol_window) if sizing == "vol_target" else None
     for selected in choices.sort_values("decision").itertuples(index=False):
         if selected.decision < open_until:
             blocked += selected.action != "wait"
@@ -169,27 +200,45 @@ def paper_portfolio(choices, outcomes, candles, start, end, bps):
         trade = options.loc[(selected.decision, selected.action)]
         if trade.entry < start or trade.exit > end:
             raise ValueError("Trade crossed the simulated accounting window")
+        fraction = 1.0
+        if sizing != "full":
+            stop_price = None
+            if atr is not None:
+                stop_multiple = float(trade.stop_atr) if float(trade.stop_atr) > 0 else 1.0
+                stop_price = trade.entry_price - stop_multiple * float(atr.at[selected.decision])
+            fraction = position_fraction(
+                mode=sizing, signal=1.0,
+                asset_vol=None if asset_vol is None else float(asset_vol.get(selected.decision, np.nan)),
+                target_vol=target_vol, equity=capital, entry_price=float(trade.entry_price),
+                stop_price=stop_price, risk_fraction=risk_fraction, max_exposure=max_exposure,
+            )
         prices = candles.loc[trade.entry:trade.exit, "close"].copy()
         prices.iloc[-1] = trade.exit_price
-        nav.loc[prices.index] = capital * (1 + net_return(trade.entry_price, prices, bps))
-        gain = capital * trade.net_return_pct / 100
+        path_return = net_return(trade.entry_price, prices, bps)
+        nav.loc[prices.index] = capital * (1 + fraction * path_return)
+        gain = capital * fraction * trade.net_return_pct / 100
         capital += gain
         trades.append({
             **{key: trade[key] for key in ("entry", "exit", "entry_price", "exit_price", "reason", "net_return_pct")},
             "decision": selected.decision, "action": selected.action, "gain": gain,
+            **({"fraction": fraction} if sizing != "full" else {}),
         })
         open_until = trade.exit
     return nav.ffill().fillna(100.0), trades, blocked
 
 
-def summarize(nav, trades, blocked):
+def summarize(nav, trades, blocked, *, expanded: bool = False):
     peaks = np.maximum(100, np.maximum.accumulate(nav.to_numpy()))
-    return {
+    summary = {
         "return_pct": nav.iloc[-1] - 100, "max_drawdown_pct": 100 * (1 - (nav / peaks).min()),
         "trades": len(trades), "skipped_while_open": int(blocked),
         "win_rate": np.mean([item["gain"] > 0 for item in trades]) if trades else np.nan,
         "both_stop_first": sum(item["reason"] == "both_stop_first" for item in trades),
     }
+    if expanded:
+        extra = expanded_trade_metrics(trades, nav)
+        summary.update({key: extra[key] for key in extra if key not in summary})
+    return summary
 
 
 def main():
@@ -197,6 +246,13 @@ def main():
     parser.add_argument("--cache", type=Path, default=Path(".cache/coinbase"))
     parser.add_argument("--output", type=Path, default=Path("results/link-actions"))
     parser.add_argument("--cost-bps", type=float, default=DEFAULT_COST_BPS, help="All-in cost per side in basis points")
+    parser.add_argument("--entry-mode", choices=("prediction_pct", "probability"), default="prediction_pct")
+    parser.add_argument("--entry-threshold", type=float, default=0.0)
+    parser.add_argument("--crossing-only", action="store_true")
+    parser.add_argument("--sizing", choices=("full", "vol_target", "fixed_risk"), default="full")
+    parser.add_argument("--target-vol", type=float, default=0.15)
+    parser.add_argument("--risk-fraction", type=float, default=0.01)
+    parser.add_argument("--expanded-metrics", action="store_true")
     args = parser.parse_args()
     if not 0 <= args.cost_bps < 1000:
         parser.error("--cost-bps must be in [0, 1000)")
@@ -213,7 +269,10 @@ def main():
     with ProcessPoolExecutor(max_workers=2) as workers:
         jobs = [workers.submit(fit_action_values, name, outcomes, test) for name in MODELS]
         action_values = pd.concat([job.result() for job in jobs], ignore_index=True)
-    choices = choose_actions(action_values)
+    choices = choose_actions(
+        action_values, entry_mode=args.entry_mode, threshold=args.entry_threshold,
+        crossing_only=args.crossing_only,
+    )
     decisions = pd.Series(test.decision.drop_duplicates().sort_values().to_list())
     end = candles.index[-1]
     bench = {
@@ -226,15 +285,21 @@ def main():
     metrics = []
     for (model, strategy), picks in choices.groupby(["model", "strategy"], sort=False):
         key = f"{model}/{strategy}"
-        nav, trades, blocked = paper_portfolio(picks, test, candles, start, end, args.cost_bps)
+        nav, trades, blocked = paper_portfolio(
+            picks, test, candles, start, end, args.cost_bps,
+            sizing=args.sizing, target_vol=args.target_vol, risk_fraction=args.risk_fraction, atr=atr,
+        )
         navs[key] = nav
         all_trades.extend({"strategy": key, **trade} for trade in trades)
-        metrics.append({"strategy": key, **summarize(nav, trades, blocked)})
+        metrics.append({"strategy": key, **summarize(nav, trades, blocked, expanded=args.expanded_metrics)})
     for name, picks in bench.items():
-        nav, trades, blocked = paper_portfolio(picks, test, candles, start, end, args.cost_bps)
+        nav, trades, blocked = paper_portfolio(
+            picks, test, candles, start, end, args.cost_bps,
+            sizing=args.sizing, target_vol=args.target_vol, risk_fraction=args.risk_fraction, atr=atr,
+        )
         navs[name] = nav
         all_trades.extend({"strategy": name, **trade} for trade in trades)
-        metrics.append({"strategy": name, **summarize(nav, trades, blocked)})
+        metrics.append({"strategy": name, **summarize(nav, trades, blocked, expanded=args.expanded_metrics)})
 
     hold = candles.loc[start:end, "close"]
     hold_entry = candles.open.at[start]
@@ -246,7 +311,7 @@ def main():
         "net_return_pct": hold_nav.iloc[-1] - 100, "action": "buy_hold", "gain": hold_nav.iloc[-1] - 100,
     }
     all_trades.append(buy_hold)
-    metrics.append({"strategy": "buy_hold", **summarize(hold_nav, [buy_hold], 0)})
+    metrics.append({"strategy": "buy_hold", **summarize(hold_nav, [buy_hold], 0, expanded=args.expanded_metrics)})
 
     equity = pd.DataFrame(navs).rename_axis("candle_date_utc")
     metrics = pd.DataFrame(metrics)
