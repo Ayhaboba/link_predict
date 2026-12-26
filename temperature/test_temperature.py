@@ -89,6 +89,45 @@ class TemperatureTests(unittest.TestCase):
             features = build_features(daily, horizon, garch_min_obs=80, garch_refit_every=20)
             self.assertTrue(set(ALL_FIELDS).issubset(features.columns))
 
+    def test_nwp_daily_aggregation_and_causal_bias(self):
+        from temperature.nwp_data import aggregate_daily_model, causal_bias, ensemble_features
+
+        times = pd.date_range("2024-02-01", periods=48, freq="h")
+        hourly = pd.DataFrame({
+            "time": times,
+            "temperature_2m_previous_day1": np.r_[np.linspace(5, 12, 24), np.linspace(6, 13, 24)],
+            "temperature_2m_previous_day2": np.r_[np.linspace(4, 11, 24), np.linspace(5, 12, 24)],
+            "cloud_cover_previous_day1": 40.0,
+            "cloud_cover_previous_day2": 50.0,
+            "wind_speed_10m_previous_day1": 10.0,
+            "wind_speed_10m_previous_day2": 11.0,
+            "wind_direction_10m_previous_day1": 90.0,
+            "wind_direction_10m_previous_day2": 180.0,
+            "pressure_msl_previous_day1": 1012.0,
+            "pressure_msl_previous_day2": 1011.0,
+            "dew_point_2m_previous_day1": 3.0,
+            "dew_point_2m_previous_day2": 2.0,
+        })
+        daily = aggregate_daily_model(hourly, "jma_msm")
+        self.assertEqual(daily.loc["2024-02-01", "jma_msm_tmax_h1"], 12.0)
+        self.assertEqual(daily.loc["2024-02-02", "jma_msm_n_h1"], 24)
+        short = hourly.iloc[:10]
+        short_daily = aggregate_daily_model(short, "jma_msm")
+        self.assertTrue(pd.isna(short_daily.loc["2024-02-01", "jma_msm_tmax_h1"]))
+        nwp = pd.DataFrame({
+            "jma_msm_tmax_h1": [10.0, 11.0, 12.0],
+            "jma_gsm_tmax_h1": [12.0, 13.0, 14.0],
+        }, index=pd.date_range("2024-02-01", periods=3))
+        ensemble = ensemble_features(nwp, ("jma_msm", "jma_gsm"), 1)
+        self.assertEqual(ensemble.loc["2024-02-01", "nwp_mean_tmax_h1"], 11.0)
+        actual = pd.Series([9.0, 10.0, 20.0], index=nwp.index)
+        bias = causal_bias(ensemble["nwp_mean_tmax_h1"], actual, 1)
+        changed = actual.copy()
+        changed.iloc[-1] = 0.0
+        bias_changed = causal_bias(ensemble["nwp_mean_tmax_h1"], changed, 1)
+        self.assertTrue(pd.isna(bias["nwp_bias_7d"].iloc[0]))
+        pd.testing.assert_series_equal(bias["nwp_bias_7d"].iloc[:-1], bias_changed["nwp_bias_7d"].iloc[:-1])
+
     def test_rounded_metrics_and_dm(self):
         actual = np.array([10.04, 11.06, 12.00])
         predicted = np.array([10.05, 11.04, 12.04])
